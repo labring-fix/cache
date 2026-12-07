@@ -42,7 +42,7 @@ COPY . /runtime
 EOF
 tree -L 5
 # 构建镜像：禁用缓存并直接推送
-docker buildx build \
+buildx_build_push \
   --platform "linux/amd64" \
   --no-cache \
   --push \
