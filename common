@@ -64,3 +64,22 @@ EOF
     sudo chown -R "$(whoami)" "$checker_build"
   fi
 }
+
+# docker buildx build --push with bounded retry.
+# GHCR occasionally fails the manifest push with "unknown blob" after all
+# layers uploaded (seen 2026-12-05, sealos-v5.2.0-amd64); a retry succeeds
+# because the blobs are already in the registry.
+buildx_build_push() {
+  local attempt
+  for attempt in 1 2 3; do
+    if docker buildx build "$@"; then
+      return 0
+    fi
+    if [ "$attempt" -lt 3 ]; then
+      echo "docker buildx build failed (attempt $attempt/3), retrying in $((attempt * 10))s..." >&2
+      sleep $((attempt * 10))
+    fi
+  done
+  echo "docker buildx build failed after 3 attempts" >&2
+  return 1
+}
